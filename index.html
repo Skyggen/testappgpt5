@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Minimal Mood Board</title>
+  <style>
+    :root{
+      --bg:#0e0e10; /* canvas surround */
+      --panel:#151518;
+      --muted:#8a8a91;
+      --text:#eaeaf0;
+      --accent:#6ee7b7;
+      --danger:#ef4444;
+      --grid:#1b1b20;
+      --ring:#2a2a31;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font:14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    /* Layout */
+    .wrap{display:grid; grid-template-rows:auto 1fr; height:100%}
+    header{
+      display:flex; gap:.5rem; align-items:center; padding:.6rem .8rem; flex-wrap:wrap;
+      background:linear-gradient(180deg, #1a1a1f, #141418);
+      border-bottom:1px solid #23232a;
+      position:sticky; top:0; z-index:20;
+    }
+    header h1{font-size:1rem; font-weight:700; margin:0 .4rem 0 0; letter-spacing:.2px}
+    header .spacer{flex:1}
+    .btn{appearance:none; border:1px solid #2a2a33; background:#1a1a1f; color:var(--text);
+      padding:.45rem .7rem; border-radius:.6rem; cursor:pointer; display:inline-flex; align-items:center; gap:.5rem;
+      transition:.15s ease; user-select:none; white-space:nowrap}
+    .btn:hover{border-color:#3a3a44; background:#202028}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{border-color:#294d41; background:#12201c}
+    .btn.primary:hover{border-color:#3b6e5d; background:#152721}
+    .btn.danger{border-color:#5a2323; background:#281212}
+    .btn.small{padding:.35rem .55rem; font-size:.9rem}
+    .icon{display:inline-block; width:1rem; height:1rem; border:1.5px solid currentColor; border-radius:2px;}
+
+    main{display:grid; grid-template-columns:280px 1fr; gap:.75rem; padding:.75rem; min-height:0}
+    aside{
+      background:var(--panel); border:1px solid #23232a; border-radius:.8rem; padding:.75rem; min-height:0; display:flex; flex-direction:column; gap:.75rem
+    }
+    .panel-title{font-size:.85rem; color:var(--muted); letter-spacing:.3px; text-transform:uppercase}
+
+    /* Board */
+    .board-wrap{position:relative; overflow:auto; border:1px solid #23232a; border-radius:.8rem; background:#131317; min-height:0}
+    .board{
+      position:relative; margin:0 auto; width:1600px; height:1000px; background:
+        repeating-linear-gradient(0deg, var(--grid) 0 20px, transparent 20px 40px),
+        repeating-linear-gradient(90deg, var(--grid) 0 20px, transparent 20px 40px);
+      outline:1px dashed #24242b; outline-offset:-6px;
+    }
+    .board.dragging{cursor:grabbing}
+
+    /* Items */
+    .item{position:absolute; display:block; user-select:none; border-radius:.5rem; box-shadow:0 6px 18px rgba(0,0,0,.35); border:1px solid #00000033}
+    .item img{display:block; width:100%; height:100%; object-fit:cover; border-radius:.5rem}
+    .item.selected{box-shadow:0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,.55)}
+    .handle{position:absolute; width:14px; height:14px; right:-7px; bottom:-7px; background:#111; border:1px solid #2d2d36; border-radius:4px; cursor:nwse-resize}
+    .toolbar{position:absolute; left:6px; bottom:6px; right:6px; display:flex; gap:6px; background:rgba(10,10,12,.65); border:1px solid #2a2a33; padding:6px; border-radius:.5rem; backdrop-filter: blur(6px); align-items:center}
+    .toolbar input[type="text"]{flex:1; min-width:0; background:transparent; border:1px dashed #34343f; padding:.35rem .45rem; border-radius:.35rem; color:var(--text)}
+    .icon-btn{background:#16161a; border:1px solid #2b2b33; border-radius:.4rem; padding:.35rem .45rem; cursor:pointer}
+    .icon-btn:hover{background:#1d1d22}
+
+    /* Forms & lists */
+    .field{display:flex; gap:.4rem; align-items:center}
+    .field input[type="text"], .field input[type="search"], .field select{
+      width:100%; padding:.5rem .6rem; background:#101014; border:1px solid #2a2a33; border-radius:.6rem; color:var(--text)
+    }
+    .muted{color:var(--muted)}
+    .tags{display:flex; flex-wrap:wrap; gap:.4rem}
+    .chip{padding:.25rem .5rem; border:1px solid #303038; border-radius:999px; font-size:.8rem; cursor:pointer}
+    .chip.active{border-color:#2f7d66; background:#12201c}
+
+    .row{display:flex; gap:.5rem; flex-wrap:wrap}
+    .row .btn{flex:1}
+
+    /* Footer helper */
+    .hint{font-size:.85rem; color:var(--muted)}
+
+    /* Responsive */
+    @media (max-width: 900px){
+      main{grid-template-columns:1fr; grid-auto-rows:auto 1fr}
+      aside{order:2}
+      .board{width:1200px; height:900px}
+      header{gap:.4rem}
+    }
+
+    /* Print = Export as PDF */
+    @media print{
+      header, aside{display:none !important}
+      .board-wrap{border:none}
+      body{background:#fff}
+      .board{width:100vw; height:100vh; margin:0; background:#fff}
+      .item{box-shadow:none; border:none}
+      .toolbar, .handle{display:none !important}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Minimal Mood Board</h1>
+      <button class="btn primary" id="addImagesBtn" title="Add images to the board">
+        <span class="icon" style="border-radius:50%"></span> Add Images
+      </button>
+      <input id="filePicker" type="file" accept="image/*" multiple hidden>
+      <div class="spacer"></div>
+      <button class="btn small" id="newBoardBtn" title="Start a fresh board">New</button>
+      <button class="btn small" id="saveBtn" title="Save to this browser">Save</button>
+      <select id="savedSelect" class="btn small" title="Load a saved board"></select>
+      <button class="btn small" id="loadBtn" title="Load selected saved board">Load</button>
+      <button class="btn small" id="exportJsonBtn" title="Download layout as JSON">Export JSON</button>
+      <button class="btn small" id="importJsonBtn" title="Import a JSON layout">Import JSON</button>
+      <button class="btn small" id="exportPdfBtn" title="Print or Save as PDF">Export PDF</button>
+    </header>
+
+    <main>
+      <aside>
+        <div>
+          <div class="panel-title">Board</div>
+          <div class="field" style="margin-top:.4rem">
+            <input id="boardName" type="text" placeholder="Board name (for saving)"/>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel-title">Filter by tag</div>
+          <div class="field" style="margin-top:.4rem">
+            <input id="tagFilter" type="search" placeholder="e.g. cozy, green" />
+          </div>
+          <div id="tagCloud" class="tags" style="margin-top:.5rem"></div>
+        </div>
+
+        <div>
+          <div class="panel-title">Tips</div>
+          <div class="hint">
+            • Drag images to move. Use the corner to resize.<br/>
+            • Click an image to edit its tags, duplicate, layer, or delete.<br/>
+            • Save stores everything (incl. images) in your browser.<br/>
+            • Export PDF uses your browser's Print → Save as PDF.
+          </div>
+        </div>
+      </aside>
+
+      <div class="board-wrap">
+        <div id="board" class="board" tabindex="0" aria-label="Mood board canvas"></div>
+      </div>
+    </main>
+  </div>
+
+  <template id="itemTemplate">
+    <div class="item" style="width:280px; height:200px; left:40px; top:40px">
+      <img alt="Mood item" />
+      <div class="handle" title="Resize"></div>
+      <div class="toolbar">
+        <input class="tagInput" type="text" placeholder="tags: cozy, wood, teal" />
+        <button class="icon-btn" data-act="front" title="Bring to front">⬆️</button>
+        <button class="icon-btn" data-act="back" title="Send to back">⬇️</button>
+        <button class="icon-btn" data-act="dup" title="Duplicate">⧉</button>
+        <button class="icon-btn" data-act="del" title="Delete" style="color:var(--danger)">✕</button>
+      </div>
+    </div>
+  </template>
+
+  <script>
+  (function(){
+    const board = document.getElementById('board');
+    const filePicker = document.getElementById('filePicker');
+    const addImagesBtn = document.getElementById('addImagesBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const tagFilter = document.getElementById('tagFilter');
+    const tagCloud = document.getElementById('tagCloud');
+    const boardName = document.getElementById('boardName');
+    const saveBtn = document.getElementById('saveBtn');
+    const loadBtn = document.getElementById('loadBtn');
+    const savedSelect = document.getElementById('savedSelect');
+    const newBoardBtn = document.getElementById('newBoardBtn');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const importJsonBtn = document.getElementById('importJsonBtn');
+
+    let state = { items: [], nextZ: 1 };
+    let selected = null;
+
+    // ----- Utils -----
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const clamp = (v,min,max)=> Math.max(min, Math.min(max, v));
+
+    function uid(){ return 'id-' + Math.random().toString(36).slice(2,9); }
+
+    // Resize imported images to keep localStorage modest
+    function downscaleImage(file, maxSide=1600){
+      return new Promise((resolve, reject)=>{
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = ()=>{ img.src = reader.result; };
+        reader.onerror = reject;
+        img.onload = ()=>{
+          let {width:w,height:h} = img;
+          const ratio = w>h ? maxSide/w : maxSide/h;
+          if(ratio < 1){ w = Math.round(w*ratio); h = Math.round(h*ratio); }
+          const cnv = document.createElement('canvas');
+          cnv.width = w; cnv.height = h;
+          const ctx = cnv.getContext('2d');
+          ctx.drawImage(img,0,0,w,h);
+          resolve(cnv.toDataURL('image/jpeg', 0.85));
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function applyFilter(){
+      const q = tagFilter.value.trim().toLowerCase();
+      const wanted = q? q.split(',').map(s=>s.trim()).filter(Boolean): [];
+      for(const it of state.items){
+        const elt = document.getElementById(it.id);
+        if(!elt) continue;
+        if(wanted.length===0){ elt.style.opacity='1'; elt.style.filter='grayscale(0)'; continue; }
+        const hasAll = wanted.every(t=> it.tags.includes(t));
+        elt.style.opacity = hasAll? '1':'0.18';
+        elt.style.filter = hasAll? 'grayscale(0)': 'grayscale(1)';
+      }
+    }
+
+    function refreshTagCloud(){
+      const counts = new Map();
+      for(const it of state.items){
+        for(const t of it.tags){ counts.set(t, (counts.get(t)||0)+1); }
+      }
+      tagCloud.innerHTML = '';
+      [...counts.entries()].sort((a,b)=> b[1]-a[1]).slice(0,24).forEach(([t,c])=>{
+        const chip = document.createElement('button');
+        chip.className='chip';
+        chip.textContent = `${t} (${c})`;
+        chip.addEventListener('click',()=>{
+          // toggle in filter input
+          const cur = tagFilter.value.toLowerCase();
+          const parts = cur? cur.split(',').map(s=>s.trim()).filter(Boolean): [];
+          const idx = parts.indexOf(t);
+          if(idx>=0) parts.splice(idx,1); else parts.push(t);
+          tagFilter.value = parts.join(', ');
+          applyFilter();
+          // mark active
+          $$('#tagCloud .chip').forEach(ch=> ch.classList.toggle('active', ch===chip));
+        });
+        tagCloud.appendChild(chip);
+      });
+    }
+
+    function selectItem(id){
+      if(selected && selected.id===id) return;
+      if(selected){ document.getElementById(selected.id)?.classList.remove('selected'); }
+      selected = state.items.find(x=>x.id===id) || null;
+      if(selected){ document.getElementById(id)?.classList.add('selected'); }
+    }
+
+    function attachItemEvents(el, item){
+      const img = el.querySelector('img');
+      const handle = el.querySelector('.handle');
+      const bar = el.querySelector('.toolbar');
+      const tagInput = el.querySelector('.tagInput');
+
+      el.addEventListener('pointerdown', e=>{
+        if(e.target===handle || bar.contains(e.target)) return; // resize/toolbar handled elsewhere
+        e.preventDefault();
+        selectItem(item.id);
+        const startX = e.clientX, startY = e.clientY;
+        const rect = el.getBoundingClientRect();
+        const boardRect = board.getBoundingClientRect();
+        const offX = startX - rect.left; const offY = startY - rect.top;
+        el.setPointerCapture(e.pointerId);
+        function onMove(ev){
+          const x = clamp(ev.clientX - boardRect.left - offX, 0, board.clientWidth - el.offsetWidth);
+          const y = clamp(ev.clientY - boardRect.top - offY, 0, board.clientHeight - el.offsetHeight);
+          el.style.left = x + 'px'; el.style.top = y + 'px';
+          item.x = x; item.y = y;
+        }
+        function onUp(ev){ el.releasePointerCapture(e.pointerId); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); }
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+      });
+
+      // Resize
+      handle.addEventListener('pointerdown', e=>{
+        e.stopPropagation(); e.preventDefault(); selectItem(item.id);
+        const startX = e.clientX, startY = e.clientY;
+        const startW = el.offsetWidth, startH = el.offsetHeight;
+        const ratio = startW/startH;
+        el.setPointerCapture(e.pointerId);
+        function onMove(ev){
+          let w = clamp(startW + (ev.clientX - startX), 60, board.clientWidth - item.x);
+          let h = Math.round(w/ratio);
+          if(item.y + h > board.clientHeight){ h = board.clientHeight - item.y; w = Math.round(h*ratio); }
+          el.style.width = w + 'px'; el.style.height = h + 'px';
+          item.w = w; item.h = h;
+        }
+        function onUp(){ el.releasePointerCapture(e.pointerId); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); }
+        el.addEventListener('pointermove', onMove);
+        el.addEventListener('pointerup', onUp);
+      });
+
+      // Toolbar actions
+      el.addEventListener('click', e=>{
+        const act = e.target.getAttribute('data-act'); if(!act) return;
+        if(act==='del'){
+          board.removeChild(el);
+          state.items = state.items.filter(x=>x.id!==item.id);
+          selected=null; refreshTagCloud(); applyFilter();
+        } else if(act==='dup'){
+          const clone = JSON.parse(JSON.stringify(item));
+          clone.id = uid(); clone.x += 24; clone.y += 24; clone.z = ++state.nextZ;
+          state.items.push(clone);
+          renderItem(clone);
+          refreshTagCloud(); applyFilter();
+        } else if(act==='front'){
+          item.z = ++state.nextZ; el.style.zIndex = item.z;
+        } else if(act==='back'){
+          item.z = 1; el.style.zIndex = item.z;
+        }
+      });
+
+      // Tags
+      tagInput.value = item.tags.join(', ');
+      tagInput.addEventListener('change', ()=>{
+        item.tags = tagInput.value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+        refreshTagCloud(); applyFilter();
+      });
+
+      // Keyboard delete
+      el.addEventListener('keydown', e=>{
+        if(e.key==='Delete' || e.key==='Backspace'){
+          if(document.activeElement===tagInput) return;
+          e.preventDefault();
+          board.removeChild(el);
+          state.items = state.items.filter(x=>x.id!==item.id);
+          selected=null; refreshTagCloud(); applyFilter();
+        }
+      });
+    }
+
+    function renderItem(item){
+      const t = document.getElementById('itemTemplate');
+      const el = t.content.firstElementChild.cloneNode(true);
+      el.id = item.id;
+      el.style.left = item.x+'px';
+      el.style.top = item.y+'px';
+      el.style.width = item.w+'px';
+      el.style.height = item.h+'px';
+      el.style.zIndex = item.z;
+      el.querySelector('img').src = item.src;
+      board.appendChild(el);
+      attachItemEvents(el, item);
+    }
+
+    function renderAll(){
+      board.innerHTML='';
+      // sort by z to render bottom-to-top
+      state.items.sort((a,b)=> a.z-b.z).forEach(renderItem);
+      refreshTagCloud();
+      applyFilter();
+    }
+
+    // ----- I/O -----
+    addImagesBtn.addEventListener('click', ()=> filePicker.click());
+    filePicker.addEventListener('change', async ()=>{
+      const files = Array.from(filePicker.files || []);
+      for(const f of files){
+        if(!f.type.startsWith('image/')) continue;
+        const dataURL = await downscaleImage(f);
+        const id = uid();
+        const item = { id, src:dataURL, x:40 + (state.items.length*16)%200, y:40 + (state.items.length*16)%200, w:280, h:200, z: ++state.nextZ, tags:[] };
+        state.items.push(item);
+      }
+      renderAll();
+      filePicker.value='';
+    });
+
+    exportPdfBtn.addEventListener('click', ()=> window.print());
+
+    function savedIndex(){
+      const key = 'moodboards.index';
+      try{ return JSON.parse(localStorage.getItem(key)) || []; }catch{ return []; }
+    }
+    function setSavedIndex(list){ localStorage.setItem('moodboards.index', JSON.stringify(list)); }
+
+    function refreshSavedSelect(){
+      const list = savedIndex();
+      savedSelect.innerHTML='';
+      const opt = document.createElement('option'); opt.value=''; opt.textContent='Saved boards…'; savedSelect.appendChild(opt);
+      list.forEach(name=>{ const o=document.createElement('option'); o.value=name; o.textContent=name; savedSelect.appendChild(o); });
+    }
+
+    saveBtn.addEventListener('click', ()=>{
+      const name = (boardName.value || '').trim() || 'Untitled';
+      const payload = JSON.stringify({name, state});
+      localStorage.setItem('moodboards.'+name, payload);
+      const list = new Set(savedIndex()); list.add(name); setSavedIndex([...list]);
+      refreshSavedSelect();
+      toast('Saved “'+name+'” to this browser.');
+    });
+
+    loadBtn.addEventListener('click', ()=>{
+      const name = savedSelect.value || boardName.value.trim();
+      if(!name){ toast('Pick a board to load.'); return; }
+      const raw = localStorage.getItem('moodboards.'+name);
+      if(!raw){ toast('No saved data for “'+name+'”.'); return; }
+      try{
+        const data = JSON.parse(raw);
+        state = data.state || state; selected=null; boardName.value = data.name || name;
+        renderAll(); toast('Loaded “'+(data.name||name)+'”.');
+      }catch{ toast('Load failed: corrupted data.'); }
+    });
+
+    newBoardBtn.addEventListener('click', ()=>{
+      if(state.items.length && !confirm('Clear current board?')) return;
+      state = { items:[], nextZ:1 }; selected=null; boardName.value=''; renderAll();
+    });
+
+    // Export / Import JSON (portable)
+    exportJsonBtn.addEventListener('click', ()=>{
+      const name = (boardName.value||'moodboard') + '-' + new Date().toISOString().slice(0,10);
+      const data = JSON.stringify(state, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download = name + '.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    importJsonBtn.addEventListener('click', ()=>{
+      const input = document.createElement('input'); input.type='file'; input.accept='application/json';
+      input.onchange = ()=>{
+        const f = input.files[0]; if(!f) return;
+        const reader = new FileReader();
+        reader.onload = ()=>{
+          try{ const data = JSON.parse(reader.result);
+            if(!data.items){ throw new Error('Invalid format'); }
+            state = data; selected=null; renderAll(); toast('Imported layout.');
+          }catch(err){ toast('Invalid JSON.'); }
+        };
+        reader.readAsText(f);
+      };
+      input.click();
+    });
+
+    // Filter
+    tagFilter.addEventListener('input', applyFilter);
+
+    // Basic toast
+    let toastTimer=null; const toastDiv = document.createElement('div');
+    Object.assign(toastDiv.style, {position:'fixed', left:'50%', bottom:'18px', transform:'translateX(-50%)', background:'#111', color:'#eee', border:'1px solid #303038', padding:'8px 12px', borderRadius:'10px', zIndex:9999, opacity:0, transition:'opacity .2s'});
+    document.body.appendChild(toastDiv);
+    function toast(msg){
+      toastDiv.textContent = msg; toastDiv.style.opacity = 1; clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> toastDiv.style.opacity = 0, 1600);
+    }
+
+    // Init
+    refreshSavedSelect();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
