@@ -1,469 +1,576 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Minimal Mood Board</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Mini Mario-like • 1 fichier</title>
   <style>
-    :root{
-      --bg:#0e0e10; /* canvas surround */
-      --panel:#151518;
-      --muted:#8a8a91;
-      --text:#eaeaf0;
-      --accent:#6ee7b7;
+    :root {
+      --bg:#0f1220;
+      --panel:#151933cc;
+      --accent:#4ade80;
       --danger:#ef4444;
-      --grid:#1b1b20;
-      --ring:#2a2a31;
+      --text:#e5e7eb;
     }
-    *{box-sizing:border-box}
-    html,body{height:100%}
-    body{
-      margin:0; background:var(--bg); color:var(--text);
-      font:14px/1.3 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    html, body { height: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 500 14px/1.3 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      overflow: hidden;
     }
-    /* Layout */
-    .wrap{display:grid; grid-template-rows:auto 1fr; height:100%}
-    header{
-      display:flex; gap:.5rem; align-items:center; padding:.6rem .8rem; flex-wrap:wrap;
-      background:linear-gradient(180deg, #1a1a1f, #141418);
-      border-bottom:1px solid #23232a;
-      position:sticky; top:0; z-index:20;
-    }
-    header h1{font-size:1rem; font-weight:700; margin:0 .4rem 0 0; letter-spacing:.2px}
-    header .spacer{flex:1}
-    .btn{appearance:none; border:1px solid #2a2a33; background:#1a1a1f; color:var(--text);
-      padding:.45rem .7rem; border-radius:.6rem; cursor:pointer; display:inline-flex; align-items:center; gap:.5rem;
-      transition:.15s ease; user-select:none; white-space:nowrap}
-    .btn:hover{border-color:#3a3a44; background:#202028}
-    .btn:active{transform:translateY(1px)}
-    .btn.primary{border-color:#294d41; background:#12201c}
-    .btn.primary:hover{border-color:#3b6e5d; background:#152721}
-    .btn.danger{border-color:#5a2323; background:#281212}
-    .btn.small{padding:.35rem .55rem; font-size:.9rem}
-    .icon{display:inline-block; width:1rem; height:1rem; border:1.5px solid currentColor; border-radius:2px;}
-
-    main{display:grid; grid-template-columns:280px 1fr; gap:.75rem; padding:.75rem; min-height:0}
-    aside{
-      background:var(--panel); border:1px solid #23232a; border-radius:.8rem; padding:.75rem; min-height:0; display:flex; flex-direction:column; gap:.75rem
-    }
-    .panel-title{font-size:.85rem; color:var(--muted); letter-spacing:.3px; text-transform:uppercase}
-
-    /* Board */
-    .board-wrap{position:relative; overflow:auto; border:1px solid #23232a; border-radius:.8rem; background:#131317; min-height:0}
-    .board{
-      position:relative; margin:0 auto; width:1600px; height:1000px; background:
-        repeating-linear-gradient(0deg, var(--grid) 0 20px, transparent 20px 40px),
-        repeating-linear-gradient(90deg, var(--grid) 0 20px, transparent 20px 40px);
-      outline:1px dashed #24242b; outline-offset:-6px;
-    }
-    .board.dragging{cursor:grabbing}
-
-    /* Items */
-    .item{position:absolute; display:block; user-select:none; border-radius:.5rem; box-shadow:0 6px 18px rgba(0,0,0,.35); border:1px solid #00000033}
-    .item img{display:block; width:100%; height:100%; object-fit:cover; border-radius:.5rem}
-    .item.selected{box-shadow:0 0 0 2px var(--accent), 0 8px 24px rgba(0,0,0,.55)}
-    .handle{position:absolute; width:14px; height:14px; right:-7px; bottom:-7px; background:#111; border:1px solid #2d2d36; border-radius:4px; cursor:nwse-resize}
-    .toolbar{position:absolute; left:6px; bottom:6px; right:6px; display:flex; gap:6px; background:rgba(10,10,12,.65); border:1px solid #2a2a33; padding:6px; border-radius:.5rem; backdrop-filter: blur(6px); align-items:center}
-    .toolbar input[type="text"]{flex:1; min-width:0; background:transparent; border:1px dashed #34343f; padding:.35rem .45rem; border-radius:.35rem; color:var(--text)}
-    .icon-btn{background:#16161a; border:1px solid #2b2b33; border-radius:.4rem; padding:.35rem .45rem; cursor:pointer}
-    .icon-btn:hover{background:#1d1d22}
-
-    /* Forms & lists */
-    .field{display:flex; gap:.4rem; align-items:center}
-    .field input[type="text"], .field input[type="search"], .field select{
-      width:100%; padding:.5rem .6rem; background:#101014; border:1px solid #2a2a33; border-radius:.6rem; color:var(--text)
-    }
-    .muted{color:var(--muted)}
-    .tags{display:flex; flex-wrap:wrap; gap:.4rem}
-    .chip{padding:.25rem .5rem; border:1px solid #303038; border-radius:999px; font-size:.8rem; cursor:pointer}
-    .chip.active{border-color:#2f7d66; background:#12201c}
-
-    .row{display:flex; gap:.5rem; flex-wrap:wrap}
-    .row .btn{flex:1}
-
-    /* Footer helper */
-    .hint{font-size:.85rem; color:var(--muted)}
-
-    /* Responsive */
-    @media (max-width: 900px){
-      main{grid-template-columns:1fr; grid-auto-rows:auto 1fr}
-      aside{order:2}
-      .board{width:1200px; height:900px}
-      header{gap:.4rem}
-    }
-
-    /* Print = Export as PDF */
-    @media print{
-      header, aside{display:none !important}
-      .board-wrap{border:none}
-      body{background:#fff}
-      .board{width:100vw; height:100vh; margin:0; background:#fff}
-      .item{box-shadow:none; border:none}
-      .toolbar, .handle{display:none !important}
-    }
+    #game { display:block; margin:0 auto; width:100vw; height:100vh; image-rendering: pixelated;}
+    .hud { position: fixed; inset: 12px auto auto 12px; display:flex; gap:12px; align-items:center; z-index:10; }
+    .pill { background: var(--panel); padding:8px 12px; border-radius: 999px; backdrop-filter: blur(6px); box-shadow: 0 6px 18px #0006; }
+    .pill b{ opacity:.7; margin-right:6px; font-weight:600; }
+    .top-right { position: fixed; right: 12px; top: 12px; display:flex; gap:8px; z-index: 10; }
+    button, .btn { background: #1f2447; color: var(--text); border: 1px solid #30365e; border-radius: 10px; padding:8px 12px; cursor:pointer; font-weight:600; box-shadow: 0 4px 14px #0005; }
+    button:hover { filter: brightness(1.1); }
+    .overlay { position: fixed; inset:0; display:none; place-items:center; background: #0b0e1bcc; z-index: 30; }
+    .overlay.show { display:grid; }
+    .card { width:min(680px, 92vw); background:#121633; border:1px solid #2a2f59; border-radius:20px; padding:20px; box-shadow: 0 10px 30px #0009; }
+    .row { display:flex; gap:10px; flex-wrap: wrap; }
+    .card h1 { margin:6px 0 12px; font-size: 22px; }
+    .card h2 { margin:0 0 10px; font-size: 18px; opacity: .9; }
+    .muted { opacity:.75 }
+    input[type=text] { background:#0f1330; color:var(--text); border:1px solid #2a2f59; border-radius:10px; padding:10px 12px; width:100%; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding:8px 10px; border-bottom:1px solid #242a54; text-align:left; }
+    th { opacity:.7; font-weight:700; }
+    .danger { color: var(--danger); }
+    .accent { color: var(--accent); }
+    .center { text-align:center; }
+    .kbd { background:#0c102b; border:1px solid #2a2f59; padding:2px 8px; border-radius:8px; font-weight:700; }
+    .footer { opacity:.6; font-size:12px; margin-top:10px; }
+    /* On-screen mobile controls (optional) */
+    .touch { position: fixed; bottom: 14px; left: 14px; display:none; gap:10px; z-index: 15; }
+    .touch .btn { width:64px; height:64px; display:grid; place-items:center; border-radius:16px; user-select:none; }
+    .touchR { position: fixed; bottom: 14px; right: 14px; display:none; z-index: 15; }
+    .touchR .btn { width:64px; height:64px; display:grid; place-items:center; border-radius:16px; user-select:none; }
+    @media (max-width: 920px) { .touch, .touchR { display:flex; } }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>Minimal Mood Board</h1>
-      <button class="btn primary" id="addImagesBtn" title="Add images to the board">
-        <span class="icon" style="border-radius:50%"></span> Add Images
-      </button>
-      <input id="filePicker" type="file" accept="image/*" multiple hidden>
-      <div class="spacer"></div>
-      <button class="btn small" id="newBoardBtn" title="Start a fresh board">New</button>
-      <button class="btn small" id="saveBtn" title="Save to this browser">Save</button>
-      <select id="savedSelect" class="btn small" title="Load a saved board"></select>
-      <button class="btn small" id="loadBtn" title="Load selected saved board">Load</button>
-      <button class="btn small" id="exportJsonBtn" title="Download layout as JSON">Export JSON</button>
-      <button class="btn small" id="importJsonBtn" title="Import a JSON layout">Import JSON</button>
-      <button class="btn small" id="exportPdfBtn" title="Print or Save as PDF">Export PDF</button>
-    </header>
+  <canvas id="game"></canvas>
 
-    <main>
-      <aside>
-        <div>
-          <div class="panel-title">Board</div>
-          <div class="field" style="margin-top:.4rem">
-            <input id="boardName" type="text" placeholder="Board name (for saving)"/>
-          </div>
-        </div>
-
-        <div>
-          <div class="panel-title">Filter by tag</div>
-          <div class="field" style="margin-top:.4rem">
-            <input id="tagFilter" type="search" placeholder="e.g. cozy, green" />
-          </div>
-          <div id="tagCloud" class="tags" style="margin-top:.5rem"></div>
-        </div>
-
-        <div>
-          <div class="panel-title">Tips</div>
-          <div class="hint">
-            • Drag images to move. Use the corner to resize.<br/>
-            • Click an image to edit its tags, duplicate, layer, or delete.<br/>
-            • Save stores everything (incl. images) in your browser.<br/>
-            • Export PDF uses your browser's Print → Save as PDF.
-          </div>
-        </div>
-      </aside>
-
-      <div class="board-wrap">
-        <div id="board" class="board" tabindex="0" aria-label="Mood board canvas"></div>
-      </div>
-    </main>
+  <div class="hud">
+    <div class="pill" id="hudScore"><b>Score</b><span>0</span></div>
+    <div class="pill" id="hudCoins"><b>Pièces</b><span>0</span></div>
+    <div class="pill" id="hudTime"><b>Temps</b><span>00:00.0</span></div>
+    <div class="pill" id="hudLives"><b>Vies</b><span>3</span></div>
+  </div>
+  <div class="top-right">
+    <button id="btnPause">Pause (P)</button>
+    <button id="btnScores">Scores</button>
+    <button id="btnReset" title="Recommencer">Reset (R)</button>
   </div>
 
-  <template id="itemTemplate">
-    <div class="item" style="width:280px; height:200px; left:40px; top:40px">
-      <img alt="Mood item" />
-      <div class="handle" title="Resize"></div>
-      <div class="toolbar">
-        <input class="tagInput" type="text" placeholder="tags: cozy, wood, teal" />
-        <button class="icon-btn" data-act="front" title="Bring to front">⬆️</button>
-        <button class="icon-btn" data-act="back" title="Send to back">⬇️</button>
-        <button class="icon-btn" data-act="dup" title="Duplicate">⧉</button>
-        <button class="icon-btn" data-act="del" title="Delete" style="color:var(--danger)">✕</button>
+  <!-- Touch controls -->
+  <div class="touch" aria-hidden="true">
+    <div class="btn" id="btnLeft">◀︎</div>
+    <div class="btn" id="btnRight">▶︎</div>
+  </div>
+  <div class="touchR" aria-hidden="true">
+    <div class="btn" id="btnJump">⤴︎</div>
+  </div>
+
+  <!-- Start / Win / Game Over overlay -->
+  <div id="overlay" class="overlay show">
+    <div class="card">
+      <h1>Mini Mario-like</h1>
+      <p class="muted">Déplace-toi avec <span class="kbd">←</span> <span class="kbd">→</span>, saute avec <span class="kbd">Espace</span> ou <span class="kbd">↑</span>. Termine le niveau le plus vite possible. Ramasse les pièces, évite les ennemis, et touche le drapeau d'arrivée.</p>
+      <div class="row" style="margin-top:8px">
+        <button id="btnStart" class="accent">▶︎ Jouer</button>
+        <button id="btnSeeScores">🏆 Voir le tableau des scores</button>
+      </div>
+      <div class="footer">Pause <span class="kbd">P</span> • Reset <span class="kbd">R</span></div>
+    </div>
+  </div>
+
+  <!-- Scoreboard modal -->
+  <div id="scoresModal" class="overlay">
+    <div class="card">
+      <h2>🏆 Tableau des scores</h2>
+      <table id="scoresTable">
+        <thead><tr><th>#</th><th>Nom</th><th>Score</th><th>Pièces</th><th>Temps</th><th>Date</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row" style="margin-top:12px">
+        <button id="btnCloseScores">Fermer</button>
+        <button id="btnClearScores" class="danger">Effacer les scores</button>
       </div>
     </div>
-  </template>
+  </div>
+
+  <!-- Name capture modal -->
+  <div id="nameModal" class="overlay">
+    <div class="card">
+      <h2 id="endTitle">Bravo !</h2>
+      <p id="endStats" class="muted">Score final : 0</p>
+      <label for="playerName">Ton nom / initiales</label>
+      <input id="playerName" type="text" maxlength="16" placeholder="ex: A.C." />
+      <div class="row" style="margin-top:12px">
+        <button id="btnSaveScore" class="accent">Enregistrer</button>
+        <button id="btnSkipSave">Ignorer</button>
+      </div>
+    </div>
+  </div>
 
   <script>
-  (function(){
-    const board = document.getElementById('board');
-    const filePicker = document.getElementById('filePicker');
-    const addImagesBtn = document.getElementById('addImagesBtn');
-    const exportPdfBtn = document.getElementById('exportPdfBtn');
-    const tagFilter = document.getElementById('tagFilter');
-    const tagCloud = document.getElementById('tagCloud');
-    const boardName = document.getElementById('boardName');
-    const saveBtn = document.getElementById('saveBtn');
-    const loadBtn = document.getElementById('loadBtn');
-    const savedSelect = document.getElementById('savedSelect');
-    const newBoardBtn = document.getElementById('newBoardBtn');
-    const exportJsonBtn = document.getElementById('exportJsonBtn');
-    const importJsonBtn = document.getElementById('importJsonBtn');
+  // ======= Helpers =======
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const fmtTime = (t) => {
+    const ms = Math.floor((t % 1) * 10);
+    const s = Math.floor(t % 60);
+    const m = Math.floor(t / 60);
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${ms}`;
+  };
 
-    let state = { items: [], nextZ: 1 };
-    let selected = null;
+  // ======= Canvas & viewport =======
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let W = 960, H = 540; // 16:9 base
+  function resize(){
+    // Fit to window while preserving 16:9; use CSS size, keep internal fixed for logic
+    const ratio = 16/9; const ww = window.innerWidth, wh = window.innerHeight;
+    if (ww/wh > ratio) { H = Math.floor(wh); W = Math.floor(wh*ratio); }
+    else { W = Math.floor(ww); H = Math.floor(ww/ratio); }
+    canvas.width = W; canvas.height = H;
+  }
+  addEventListener('resize', resize); resize();
 
-    // ----- Utils -----
-    const $$ = sel => Array.from(document.querySelectorAll(sel));
-    const clamp = (v,min,max)=> Math.max(min, Math.min(max, v));
+  // ======= Level definition (18 rows x 160 cols) =======
+  const TILE = 32;
+  const LEVEL = [
+    "................................................................................................................................................................................",
+    "................................................................................................................................................................................",
+    "....................C.......................C.....................................................C...........................................C.................................F..",
+    "..............................................................####...........................................C.....................####........................................###",
+    ".............C....................####....................C....#..#......................C....................####..........C......#..#................C.....................###",
+    ".................####...........................C.............#..#.........................................................C.......#..#......................................###",
+    ".....P..........................C.............######...........#..#..............C..........................######................#..#.............E........................###",
+    "############.............#############################.........#..#############################.......#############################..#########################..............###",
+    "############..C......C....#############################........#..#############################..C....#############################..#########################....C.........###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############....E.........#############################........#..#############################....E...#############################..#########################..E..........###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "############..............#############################........#..#############################........#############################..#########################.............###",
+    "################################################################################################################################################################################"
+  ];
+  // Symbols: '#' = bloc solide, 'P' = départ, 'C' = pièce, 'E' = ennemi, 'F' = drapeau arrivée, '.' = vide
 
-    function uid(){ return 'id-' + Math.random().toString(36).slice(2,9); }
+  const LVL_H = LEVEL.length;
+  const LVL_W = LEVEL[0].length;
+  const WORLD_W = LVL_W * TILE;
+  const WORLD_H = LVL_H * TILE;
 
-    // Resize imported images to keep localStorage modest
-    function downscaleImage(file, maxSide=1600){
-      return new Promise((resolve, reject)=>{
-        const img = new Image();
-        const reader = new FileReader();
-        reader.onload = ()=>{ img.src = reader.result; };
-        reader.onerror = reject;
-        img.onload = ()=>{
-          let {width:w,height:h} = img;
-          const ratio = w>h ? maxSide/w : maxSide/h;
-          if(ratio < 1){ w = Math.round(w*ratio); h = Math.round(h*ratio); }
-          const cnv = document.createElement('canvas');
-          cnv.width = w; cnv.height = h;
-          const ctx = cnv.getContext('2d');
-          ctx.drawImage(img,0,0,w,h);
-          resolve(cnv.toDataURL('image/jpeg', 0.85));
-        };
-        reader.readAsDataURL(file);
-      });
+  // Prepare arrays & entities from map
+  const solids = new Set(['#']);
+  const coins = [];
+  const enemies = [];
+  let playerSpawn = {x: 64, y: 64};
+  let flag = {x: WORLD_W - 96, y: (2*TILE)};
+
+  function tileAt(tx, ty){
+    if (tx < 0 || ty < 0 || tx >= LVL_W || ty >= LVL_H) return '#';
+    return LEVEL[ty][tx];
+  }
+
+  // parse level
+  for (let y=0;y<LVL_H;y++){
+    for (let x=0;x<LVL_W;x++){
+      const ch = LEVEL[y][x];
+      if (ch==='P') playerSpawn = {x:x*TILE+8, y:y*TILE-4};
+      if (ch==='C') coins.push({x:x*TILE+8, y:y*TILE+8, taken:false});
+      if (ch==='E') enemies.push({x:x*TILE+6, y:y*TILE-8, w:20, h:26, vx:-60, vy:0, alive:true});
+      if (ch==='F') flag = {x:x*TILE, y:y*TILE};
+    }
+  }
+
+  function isSolidAtXY(px, py){
+    const tx = Math.floor(px / TILE); const ty = Math.floor(py / TILE);
+    return solids.has(tileAt(tx, ty));
+  }
+  function isSolidTile(tx, ty){
+    return solids.has(tileAt(tx, ty));
+  }
+
+  // ======= Game State =======
+  let state = 'menu'; // 'menu' | 'playing' | 'paused' | 'gameover' | 'win'
+  let score = 0, coinsCount = 0, lives = 3;
+  let timeStart = 0, timeNow = 0, elapsed = 0; // chrono
+
+  const hudScore = document.querySelector('#hudScore span');
+  const hudCoins = document.querySelector('#hudCoins span');
+  const hudTime = document.querySelector('#hudTime span');
+  const hudLives = document.querySelector('#hudLives span');
+  const overlay = document.getElementById('overlay');
+  const nameModal = document.getElementById('nameModal');
+  const scoresModal = document.getElementById('scoresModal');
+  const endTitle = document.getElementById('endTitle');
+  const endStats = document.getElementById('endStats');
+  const inputName = document.getElementById('playerName');
+
+  // ======= Player =======
+  const player = { x: playerSpawn.x, y: playerSpawn.y, w: 22, h: 28, vx:0, vy:0, onGround:false, facing:1 };
+  const G = 2000, MOVE = 230, JUMP = 660, MAX_FALL = 900;
+
+  // ======= Camera =======
+  const cam = { x:0, y:0 };
+  function updateCamera(){
+    const targetX = clamp(player.x + player.w/2 - W/2, 0, Math.max(0, WORLD_W - W));
+    const targetY = clamp(player.y + player.h/2 - H/2, 0, Math.max(0, WORLD_H - H));
+    cam.x = lerp(cam.x, targetX, 0.15);
+    cam.y = lerp(cam.y, targetY, 0.15);
+  }
+
+  // ======= Input =======
+  const keys = {left:false, right:false, jump:false, pause:false};
+  addEventListener('keydown', (e)=>{
+    if (e.repeat) return;
+    if (e.code==='ArrowLeft' || e.code==='KeyA') keys.left = true;
+    if (e.code==='ArrowRight' || e.code==='KeyD') keys.right = true;
+    if (e.code==='Space' || e.code==='ArrowUp' || e.code==='KeyW') keys.jump = true;
+    if (e.code==='KeyP') togglePause();
+    if (e.code==='KeyR') resetLevel();
+  });
+  addEventListener('keyup', (e)=>{
+    if (e.code==='ArrowLeft' || e.code==='KeyA') keys.left = false;
+    if (e.code==='ArrowRight' || e.code==='KeyD') keys.right = false;
+    if (e.code==='Space' || e.code==='ArrowUp' || e.code==='KeyW') keys.jump = false;
+  });
+
+  // Touch controls mapping
+  const bindTouch = (el, on) => {
+    let p = false;
+    const start = (e)=>{ e.preventDefault(); p=true; on(true); };
+    const end = (e)=>{ e.preventDefault(); p=false; on(false); };
+    el.addEventListener('touchstart', start, {passive:false});
+    el.addEventListener('touchend', end, {passive:false});
+    el.addEventListener('touchcancel', end, {passive:false});
+  };
+  bindTouch(document.getElementById('btnLeft'), v=> keys.left = v);
+  bindTouch(document.getElementById('btnRight'), v=> keys.right = v);
+  bindTouch(document.getElementById('btnJump'), v=> keys.jump = v);
+
+  // Buttons
+  document.getElementById('btnStart').onclick = startGame;
+  document.getElementById('btnSeeScores').onclick = ()=>{ openScores(); };
+  document.getElementById('btnScores').onclick = ()=>{ openScores(); };
+  document.getElementById('btnCloseScores').onclick = ()=> scoresModal.classList.remove('show');
+  document.getElementById('btnClearScores').onclick = clearScores;
+  document.getElementById('btnPause').onclick = togglePause;
+  document.getElementById('btnReset').onclick = resetLevel;
+
+  document.getElementById('btnSaveScore').onclick = saveScore;
+  document.getElementById('btnSkipSave').onclick = ()=>{ nameModal.classList.remove('show'); overlay.classList.add('show'); };
+
+  function startGame(){
+    overlay.classList.remove('show');
+    state = 'playing';
+    score = 0; coinsCount = 0; lives = 3; hudUpdate();
+    // reset coins & enemies
+    coins.forEach(c=> c.taken=false);
+    enemies.forEach((e,i)=>{ e.alive=true; e.vx = (i%2===0?-60:60); e.vy=0; });
+    player.x = playerSpawn.x; player.y = playerSpawn.y; player.vx=0; player.vy=0; player.onGround=false;
+    timeStart = performance.now()/1000; timeNow = timeStart; elapsed = 0;
+  }
+
+  function resetLevel(){
+    if(state==='menu') return;
+    state = 'playing';
+    player.x = playerSpawn.x; player.y = playerSpawn.y; player.vx=0; player.vy=0; player.onGround=false;
+    timeStart = performance.now()/1000; elapsed = 0; coins.forEach(c=>c.taken=false);
+    enemies.forEach((e,i)=>{ e.alive=true; e.vx = (i%2===0?-60:60); e.vy=0; });
+    score = 0; coinsCount = 0; lives = 3; hudUpdate();
+  }
+
+  function togglePause(){
+    if(state==='menu') return;
+    if(state==='paused'){ state='playing'; timeStart = performance.now()/1000 - elapsed; }
+    else if(state==='playing'){ state='paused'; }
+  }
+
+  function hudUpdate(){
+    hudScore.textContent = score;
+    hudCoins.textContent = coinsCount;
+    hudLives.textContent = lives;
+    hudTime.textContent = fmtTime(elapsed);
+  }
+
+  // ======= Physics / Collisions =======
+  function moveEntity(ent, dt){
+    // Horizontal input (player only)
+    if (ent===player){
+      const want = (keys.left?-1:0)+(keys.right?1:0);
+      ent.vx = want*MOVE; if (want!==0) ent.facing = want;
+      // Variable jump: if holding jump while moving up, slightly reduce gravity
+      if (keys.jump && ent.onGround){ ent.vy = -JUMP; ent.onGround=false; }
     }
 
-    function applyFilter(){
-      const q = tagFilter.value.trim().toLowerCase();
-      const wanted = q? q.split(',').map(s=>s.trim()).filter(Boolean): [];
-      for(const it of state.items){
-        const elt = document.getElementById(it.id);
-        if(!elt) continue;
-        if(wanted.length===0){ elt.style.opacity='1'; elt.style.filter='grayscale(0)'; continue; }
-        const hasAll = wanted.every(t=> it.tags.includes(t));
-        elt.style.opacity = hasAll? '1':'0.18';
-        elt.style.filter = hasAll? 'grayscale(0)': 'grayscale(1)';
+    // Gravity
+    ent.vy += G*dt; if(ent.vy>MAX_FALL) ent.vy = MAX_FALL;
+
+    // Horizontal step
+    ent.x += ent.vx * dt;
+    // Collision on X
+    const xDir = Math.sign(ent.vx);
+    if (xDir!==0){
+      const ahead = Math.floor( (xDir>0 ? (ent.x+ent.w-1) : ent.x) / TILE );
+      const top = Math.floor(ent.y / TILE), bottom = Math.floor((ent.y+ent.h-1)/TILE);
+      for (let ty=top; ty<=bottom; ty++){
+        if (isSolidTile(ahead, ty)){
+          if (xDir>0) ent.x = ahead*TILE - ent.w;
+          else ent.x = (ahead+1)*TILE;
+          ent.vx = 0;
+          if (ent!==player){ // enemy bounce
+            ent.vx = -xDir*Math.abs(ent.vx || 60);
+          }
+          break;
+        }
       }
     }
 
-    function refreshTagCloud(){
-      const counts = new Map();
-      for(const it of state.items){
-        for(const t of it.tags){ counts.set(t, (counts.get(t)||0)+1); }
+    // Vertical step
+    ent.y += ent.vy * dt;
+    ent.onGround = false;
+    const yDir = Math.sign(ent.vy);
+    if (yDir!==0){
+      const above = Math.floor( ent.x / TILE ), aboveR = Math.floor( (ent.x+ent.w-1)/TILE );
+      const yTile = Math.floor( (yDir>0 ? (ent.y+ent.h-1) : ent.y) / TILE );
+      for (let tx=above; tx<=aboveR; tx++){
+        if (isSolidTile(tx, yTile)){
+          if (yDir>0){ ent.y = yTile*TILE - ent.h; ent.onGround=true; }
+          else { ent.y = (yTile+1)*TILE; }
+          ent.vy = 0;
+          break;
+        }
       }
-      tagCloud.innerHTML = '';
-      [...counts.entries()].sort((a,b)=> b[1]-a[1]).slice(0,24).forEach(([t,c])=>{
-        const chip = document.createElement('button');
-        chip.className='chip';
-        chip.textContent = `${t} (${c})`;
-        chip.addEventListener('click',()=>{
-          // toggle in filter input
-          const cur = tagFilter.value.toLowerCase();
-          const parts = cur? cur.split(',').map(s=>s.trim()).filter(Boolean): [];
-          const idx = parts.indexOf(t);
-          if(idx>=0) parts.splice(idx,1); else parts.push(t);
-          tagFilter.value = parts.join(', ');
-          applyFilter();
-          // mark active
-          $$('#tagCloud .chip').forEach(ch=> ch.classList.toggle('active', ch===chip));
-        });
-        tagCloud.appendChild(chip);
-      });
     }
 
-    function selectItem(id){
-      if(selected && selected.id===id) return;
-      if(selected){ document.getElementById(selected.id)?.classList.remove('selected'); }
-      selected = state.items.find(x=>x.id===id) || null;
-      if(selected){ document.getElementById(id)?.classList.add('selected'); }
+    // keep inside world
+    ent.x = clamp(ent.x, 0, WORLD_W - ent.w);
+    if (ent.y > WORLD_H + 200) { if(ent===player) death(); else ent.alive=false; }
+  }
+
+  function death(){
+    lives -= 1; hudLives.textContent = lives;
+    if (lives <= 0){
+      state = 'gameover';
+      endTitle.textContent = 'Perdu…';
+      endStats.textContent = `Score: ${score} • Pièces: ${coinsCount} • Temps: ${fmtTime(elapsed)}`;
+      inputName.value = '';
+      nameModal.classList.add('show');
+    } else {
+      // respawn
+      player.x = playerSpawn.x; player.y = playerSpawn.y; player.vx=0; player.vy=0; player.onGround=false;
     }
+  }
 
-    function attachItemEvents(el, item){
-      const img = el.querySelector('img');
-      const handle = el.querySelector('.handle');
-      const bar = el.querySelector('.toolbar');
-      const tagInput = el.querySelector('.tagInput');
+  // ======= Enemies & interactions =======
+  function rectsOverlap(a, b){ return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 
-      el.addEventListener('pointerdown', e=>{
-        if(e.target===handle || bar.contains(e.target)) return; // resize/toolbar handled elsewhere
-        e.preventDefault();
-        selectItem(item.id);
-        const startX = e.clientX, startY = e.clientY;
-        const rect = el.getBoundingClientRect();
-        const boardRect = board.getBoundingClientRect();
-        const offX = startX - rect.left; const offY = startY - rect.top;
-        el.setPointerCapture(e.pointerId);
-        function onMove(ev){
-          const x = clamp(ev.clientX - boardRect.left - offX, 0, board.clientWidth - el.offsetWidth);
-          const y = clamp(ev.clientY - boardRect.top - offY, 0, board.clientHeight - el.offsetHeight);
-          el.style.left = x + 'px'; el.style.top = y + 'px';
-          item.x = x; item.y = y;
-        }
-        function onUp(ev){ el.releasePointerCapture(e.pointerId); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); }
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
-      });
+  function updateEnemies(dt){
+    for (const e of enemies){ if(!e.alive) continue; moveEntity(e, dt); }
+  }
 
-      // Resize
-      handle.addEventListener('pointerdown', e=>{
-        e.stopPropagation(); e.preventDefault(); selectItem(item.id);
-        const startX = e.clientX, startY = e.clientY;
-        const startW = el.offsetWidth, startH = el.offsetHeight;
-        const ratio = startW/startH;
-        el.setPointerCapture(e.pointerId);
-        function onMove(ev){
-          let w = clamp(startW + (ev.clientX - startX), 60, board.clientWidth - item.x);
-          let h = Math.round(w/ratio);
-          if(item.y + h > board.clientHeight){ h = board.clientHeight - item.y; w = Math.round(h*ratio); }
-          el.style.width = w + 'px'; el.style.height = h + 'px';
-          item.w = w; item.h = h;
-        }
-        function onUp(){ el.releasePointerCapture(e.pointerId); el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerup', onUp); }
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
-      });
-
-      // Toolbar actions
-      el.addEventListener('click', e=>{
-        const act = e.target.getAttribute('data-act'); if(!act) return;
-        if(act==='del'){
-          board.removeChild(el);
-          state.items = state.items.filter(x=>x.id!==item.id);
-          selected=null; refreshTagCloud(); applyFilter();
-        } else if(act==='dup'){
-          const clone = JSON.parse(JSON.stringify(item));
-          clone.id = uid(); clone.x += 24; clone.y += 24; clone.z = ++state.nextZ;
-          state.items.push(clone);
-          renderItem(clone);
-          refreshTagCloud(); applyFilter();
-        } else if(act==='front'){
-          item.z = ++state.nextZ; el.style.zIndex = item.z;
-        } else if(act==='back'){
-          item.z = 1; el.style.zIndex = item.z;
-        }
-      });
-
-      // Tags
-      tagInput.value = item.tags.join(', ');
-      tagInput.addEventListener('change', ()=>{
-        item.tags = tagInput.value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
-        refreshTagCloud(); applyFilter();
-      });
-
-      // Keyboard delete
-      el.addEventListener('keydown', e=>{
-        if(e.key==='Delete' || e.key==='Backspace'){
-          if(document.activeElement===tagInput) return;
-          e.preventDefault();
-          board.removeChild(el);
-          state.items = state.items.filter(x=>x.id!==item.id);
-          selected=null; refreshTagCloud(); applyFilter();
-        }
-      });
-    }
-
-    function renderItem(item){
-      const t = document.getElementById('itemTemplate');
-      const el = t.content.firstElementChild.cloneNode(true);
-      el.id = item.id;
-      el.style.left = item.x+'px';
-      el.style.top = item.y+'px';
-      el.style.width = item.w+'px';
-      el.style.height = item.h+'px';
-      el.style.zIndex = item.z;
-      el.querySelector('img').src = item.src;
-      board.appendChild(el);
-      attachItemEvents(el, item);
-    }
-
-    function renderAll(){
-      board.innerHTML='';
-      // sort by z to render bottom-to-top
-      state.items.sort((a,b)=> a.z-b.z).forEach(renderItem);
-      refreshTagCloud();
-      applyFilter();
-    }
-
-    // ----- I/O -----
-    addImagesBtn.addEventListener('click', ()=> filePicker.click());
-    filePicker.addEventListener('change', async ()=>{
-      const files = Array.from(filePicker.files || []);
-      for(const f of files){
-        if(!f.type.startsWith('image/')) continue;
-        const dataURL = await downscaleImage(f);
-        const id = uid();
-        const item = { id, src:dataURL, x:40 + (state.items.length*16)%200, y:40 + (state.items.length*16)%200, w:280, h:200, z: ++state.nextZ, tags:[] };
-        state.items.push(item);
+  function handleInteractions(){
+    // Coins
+    for (const c of coins){ if(c.taken) continue; 
+      const r = {x:c.x, y:c.y, w:16, h:16};
+      if (rectsOverlap(player, r)){
+        c.taken = true; score += 100; coinsCount += 1; hudScore.textContent = score; hudCoins.textContent = coinsCount; 
       }
-      renderAll();
-      filePicker.value='';
-    });
-
-    exportPdfBtn.addEventListener('click', ()=> window.print());
-
-    function savedIndex(){
-      const key = 'moodboards.index';
-      try{ return JSON.parse(localStorage.getItem(key)) || []; }catch{ return []; }
     }
-    function setSavedIndex(list){ localStorage.setItem('moodboards.index', JSON.stringify(list)); }
+    // Enemies
+    for (const e of enemies){ if(!e.alive) continue; 
+      if (rectsOverlap(player, e)){
+        // Stomp check: player coming from above
+        const playerBottom = player.y + player.h;
+        const enemyTop = e.y + 6;
+        if (player.vy > 160 && playerBottom - enemyTop < 16){
+          // stomp
+          e.alive = false; score += 200; hudScore.textContent = score; player.vy = -JUMP*0.55; player.onGround=false;
+        } else {
+          death(); return;
+        }
+      }
+    }
+    // Flag (finish)
+    const flagRect = {x:flag.x, y:flag.y, w:16, h:WORLD_H};
+    if (rectsOverlap(player, flagRect)) win();
+  }
 
-    function refreshSavedSelect(){
-      const list = savedIndex();
-      savedSelect.innerHTML='';
-      const opt = document.createElement('option'); opt.value=''; opt.textContent='Saved boards…'; savedSelect.appendChild(opt);
-      list.forEach(name=>{ const o=document.createElement('option'); o.value=name; o.textContent=name; savedSelect.appendChild(o); });
+  function win(){
+    if(state!=='playing') return;
+    state = 'win';
+    const timeBonus = Math.max(0, 180 - elapsed) * 5 | 0; // bonus si rapide
+    score += timeBonus;
+    endTitle.textContent = 'Niveau terminé !';
+    endStats.textContent = `Score: ${score} • Bonus temps: ${timeBonus} • Pièces: ${coinsCount} • Temps: ${fmtTime(elapsed)}`;
+    inputName.value = '';
+    nameModal.classList.add('show');
+  }
+
+  // ======= Scores (localStorage) =======
+  const STORAGE_KEY = 'marioScores_v1';
+  function getScores(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY))||[] }catch{ return [] } }
+  function setScores(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+  function saveScore(){
+    const name = (inputName.value || 'Joueur').slice(0,16);
+    const entry = { name, score, coins: coinsCount, time: Math.round(elapsed*100)/100, date: new Date().toISOString() };
+    const list = getScores(); list.push(entry);
+    list.sort((a,b)=> b.score - a.score || a.time - b.time);
+    setScores(list.slice(0, 20));
+    nameModal.classList.remove('show');
+    overlay.classList.add('show');
+    renderScores();
+  }
+  function openScores(){ renderScores(); scoresModal.classList.add('show'); }
+  function clearScores(){ if(confirm('Effacer définitivement les scores ?')){ setScores([]); renderScores(); } }
+  function renderScores(){
+    const tbody = document.querySelector('#scoresTable tbody');
+    const data = getScores();
+    tbody.innerHTML = data.length? '' : '<tr><td class="center" colspan="6">Aucun score pour le moment.</td></tr>';
+    data.forEach((e,i)=>{
+      const tr = document.createElement('tr');
+      const d = new Date(e.date);
+      tr.innerHTML = `<td>${i+1}</td><td>${escapeHtml(e.name)}</td><td>${e.score}</td><td>${e.coins}</td><td>${fmtTime(e.time)}</td><td>${d.toLocaleDateString()}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  function escapeHtml(s){ return s.replace(/[&<>"]?/g, c=>({"&":"&amp;","<":"&lt;", ">":"&gt;","\"":"&quot;"}[c]||c)); }
+
+  // ======= Main loop =======
+  let last = performance.now()/1000;
+  function loop(){
+    const now = performance.now()/1000; let dt = now - last; last = now; dt = Math.min(dt, 1/30);
+    if (state==='playing'){
+      timeNow = now; elapsed = timeNow - timeStart; hudTime.textContent = fmtTime(elapsed);
+      moveEntity(player, dt);
+      // Enemies have basic AI: walk left/right; flip at edges
+      for (const e of enemies){ if(!e.alive) continue; 
+        // If about to walk off the edge, turn around
+        const aheadX = e.x + (e.vx>0 ? e.w+2 : -2);
+        const footY = e.y + e.h + 1;
+        const tx = Math.floor(aheadX/TILE), ty = Math.floor(footY/TILE);
+        if (!isSolidTile(tx, ty)) e.vx = -e.vx;
+      }
+      updateEnemies(dt);
+      handleInteractions();
+      updateCamera();
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ======= Rendering =======
+  function draw(){
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0, '#7fd1ff');
+    sky.addColorStop(.6, '#9de5ff');
+    sky.addColorStop(1, '#c9f3ff');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+
+    // Parallax hills
+    ctx.save();
+    ctx.translate(-cam.x*0.3, -cam.y*0.1);
+    drawHills();
+    ctx.restore();
+
+    // World
+    ctx.save();
+    ctx.translate(-cam.x, -cam.y);
+
+    // Tiles
+    for (let y=0; y<LVL_H; y++){
+      for (let x=0; x<LVL_W; x++){
+        const ch = LEVEL[y][x];
+        if (ch==='#') drawBlock(x*TILE, y*TILE);
+      }
     }
 
-    saveBtn.addEventListener('click', ()=>{
-      const name = (boardName.value || '').trim() || 'Untitled';
-      const payload = JSON.stringify({name, state});
-      localStorage.setItem('moodboards.'+name, payload);
-      const list = new Set(savedIndex()); list.add(name); setSavedIndex([...list]);
-      refreshSavedSelect();
-      toast('Saved “'+name+'” to this browser.');
-    });
+    // Coins
+    for (const c of coins){ if(c.taken) continue; drawCoin(c.x, c.y); }
 
-    loadBtn.addEventListener('click', ()=>{
-      const name = savedSelect.value || boardName.value.trim();
-      if(!name){ toast('Pick a board to load.'); return; }
-      const raw = localStorage.getItem('moodboards.'+name);
-      if(!raw){ toast('No saved data for “'+name+'”.'); return; }
-      try{
-        const data = JSON.parse(raw);
-        state = data.state || state; selected=null; boardName.value = data.name || name;
-        renderAll(); toast('Loaded “'+(data.name||name)+'”.');
-      }catch{ toast('Load failed: corrupted data.'); }
-    });
+    // Enemies
+    for (const e of enemies){ if(!e.alive) continue; drawGoomba(e.x, e.y, e.w, e.h); }
 
-    newBoardBtn.addEventListener('click', ()=>{
-      if(state.items.length && !confirm('Clear current board?')) return;
-      state = { items:[], nextZ:1 }; selected=null; boardName.value=''; renderAll();
-    });
+    // Flag
+    drawFlag(flag.x, flag.y);
 
-    // Export / Import JSON (portable)
-    exportJsonBtn.addEventListener('click', ()=>{
-      const name = (boardName.value||'moodboard') + '-' + new Date().toISOString().slice(0,10);
-      const data = JSON.stringify(state, null, 2);
-      const blob = new Blob([data], {type:'application/json'});
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href=url; a.download = name + '.json'; a.click();
-      URL.revokeObjectURL(url);
-    });
+    // Player
+    drawPlayer(player.x, player.y, player.facing);
 
-    importJsonBtn.addEventListener('click', ()=>{
-      const input = document.createElement('input'); input.type='file'; input.accept='application/json';
-      input.onchange = ()=>{
-        const f = input.files[0]; if(!f) return;
-        const reader = new FileReader();
-        reader.onload = ()=>{
-          try{ const data = JSON.parse(reader.result);
-            if(!data.items){ throw new Error('Invalid format'); }
-            state = data; selected=null; renderAll(); toast('Imported layout.');
-          }catch(err){ toast('Invalid JSON.'); }
-        };
-        reader.readAsText(f);
-      };
-      input.click();
-    });
+    ctx.restore();
 
-    // Filter
-    tagFilter.addEventListener('input', applyFilter);
-
-    // Basic toast
-    let toastTimer=null; const toastDiv = document.createElement('div');
-    Object.assign(toastDiv.style, {position:'fixed', left:'50%', bottom:'18px', transform:'translateX(-50%)', background:'#111', color:'#eee', border:'1px solid #303038', padding:'8px 12px', borderRadius:'10px', zIndex:9999, opacity:0, transition:'opacity .2s'});
-    document.body.appendChild(toastDiv);
-    function toast(msg){
-      toastDiv.textContent = msg; toastDiv.style.opacity = 1; clearTimeout(toastTimer);
-      toastTimer = setTimeout(()=> toastDiv.style.opacity = 0, 1600);
+    // If paused, overlay text
+    if (state==='paused'){
+      ctx.fillStyle = '#0007'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 28px system-ui'; ctx.textAlign='center';
+      ctx.fillText('Pause', W/2, H/2);
     }
+  }
 
-    // Init
-    refreshSavedSelect();
-    renderAll();
-  })();
+  function drawBlock(x,y){
+    ctx.fillStyle = '#8b5a2b'; ctx.fillRect(x,y,TILE,TILE);
+    ctx.strokeStyle = '#5a3818'; ctx.lineWidth = 2; ctx.strokeRect(x+1,y+1,TILE-2,TILE-2);
+    ctx.fillStyle = '#a87438'; ctx.fillRect(x+4,y+4,TILE-8,6);
+  }
+  function drawCoin(x,y){
+    ctx.save(); ctx.translate(x+8,y+8);
+    ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.ellipse(0,0,8,10,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#e4b020'; ctx.stroke();
+    ctx.fillStyle = '#fff7'; ctx.fillRect(-1,-8,2,6);
+    ctx.restore();
+  }
+  function drawGoomba(x,y,w,h){
+    ctx.fillStyle = '#7a4b28'; ctx.fillRect(x,y,w,h);
+    ctx.fillStyle = '#000'; ctx.fillRect(x+4,y+6,4,4); ctx.fillRect(x+w-8,y+6,4,4);
+    ctx.fillStyle = '#3a2414'; ctx.fillRect(x+2,y+h-6,6,4); ctx.fillRect(x+w-8,y+h-6,6,4);
+  }
+  function drawPlayer(x,y,dir){
+    ctx.save(); ctx.translate(x,y);
+    if (dir<0){ ctx.translate(22,0); ctx.scale(-1,1); }
+    // body
+    ctx.fillStyle = '#e11d48'; ctx.fillRect(0,0,22,18);
+    ctx.fillStyle = '#f59e0b'; ctx.fillRect(4,-6,14,8); // hat
+    ctx.fillStyle = '#fbbf24'; ctx.fillRect(8,18,6,10); // trousers
+    // face
+    ctx.fillStyle = '#fcd7b6'; ctx.fillRect(3,6,8,8);
+    ctx.fillStyle = '#000'; ctx.fillRect(5,8,2,2); ctx.fillRect(9,8,2,2);
+    ctx.restore();
+  }
+  function drawFlag(x,y){
+    // pole
+    ctx.fillStyle = '#bfbfbf'; ctx.fillRect(x+8, TILE, 4, WORLD_H - TILE*2);
+    // flag
+    const fy = y + TILE*2;
+    ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.moveTo(x+12,fy); ctx.lineTo(x+12+28,fy+10); ctx.lineTo(x+12,fy+20); ctx.closePath(); ctx.fill();
+  }
+  function drawHills(){
+    const base = 1200;
+    for(let i=0;i<8;i++){
+      const hx = i*base - 400; const hy = WORLD_H - 400 - (i%3)*60;
+      ctx.fillStyle = '#6cc96c';
+      ctx.beginPath();
+      ctx.arc(hx, hy, 280, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Start with overlay visible
+  overlay.classList.add('show');
+  
+  // Ready
+  renderScores();
+
   </script>
 </body>
 </html>
